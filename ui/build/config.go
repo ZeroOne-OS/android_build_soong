@@ -785,7 +785,10 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
 		if username, ok = ret.environ.Get("BUILD_USERNAME"); !ok {
 			ctx.Fatalln("Missing BUILD_USERNAME")
 		}
-		buildNumber = "eng"
+		// Keep the "eng." prefix: sysprop.mk and gen_build_prop.py look for it to use the build date as
+		// ro.build.version.incremental. PackageManager only notices an update through that property
+		// when a device ships a fixed fingerprint, so it has to change with every build.
+		buildNumber = fmt.Sprintf("eng.%.6s", username)
 		distFileNameTag = username
 	}
 
