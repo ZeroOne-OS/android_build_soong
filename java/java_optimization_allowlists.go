@@ -15,6 +15,7 @@ var (
 		"Launcher3QuickStep":         true,
 		"ThemePicker":                true,
 		"VirtualGamepad":             true,
+		"ZeroLauncher":               true, // Launcher3QuickStep under its ZeroOne name
 	}
 
 	// Union of aosp and internal allowlists
