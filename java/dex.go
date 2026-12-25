@@ -649,6 +649,31 @@ func (d *dexer) d8Flags(ctx android.ModuleContext, dexParams *compileDexParams, 
 	return d8Flags, d8Deps, artProfileOutput
 }
 
+// dropPreJarjarJars drops the "<name>-pre-jarjar" jars whose renamed version is a library too.
+//
+// Both hold the same classes, but the methods of the pre-jarjar one use the parameter types from
+// before the renaming. When R8 resolves a class to that version, it does not see that the module
+// implements those methods and removes them. service-connectivity lost
+// NetworkStatsService.registerUsageCallback() that way, and system_server crashed on every boot.
+func dropPreJarjarJars(jars android.Paths, depLibs classpath) android.Paths {
+	names := map[string]bool{}
+	for _, jar := range depLibs {
+		names[jar.Base()] = true
+	}
+	for _, jar := range jars {
+		names[jar.Base()] = true
+	}
+	var ret android.Paths
+	for _, jar := range jars {
+		name, preJarjar := strings.CutSuffix(jar.Base(), "-pre-jarjar.jar")
+		if preJarjar && (names[name+".jar"] || names[name+"-post-jarjar.jar"]) {
+			continue
+		}
+		ret = append(ret, jar)
+	}
+	return ret
+}
+
 func (d *dexer) r8DepLibFlags(ctx android.ModuleContext, dexParams *compileDexParams) (r8Flags []string, r8Deps android.Paths) {
 	var depLibs classpath
 
@@ -685,6 +710,7 @@ func (d *dexer) r8DepLibFlags(ctx android.ModuleContext, dexParams *compileDexPa
 		}
 		transitiveHeaderJars = append(transitiveHeaderJars, jar)
 	}
+	transitiveHeaderJars = dropPreJarjarJars(transitiveHeaderJars, depLibs)
 	transitiveClasspath := classpath(transitiveHeaderJars)
 	depLibs = append(depLibs, transitiveClasspath...)
 
