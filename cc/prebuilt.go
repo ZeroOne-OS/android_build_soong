@@ -15,6 +15,8 @@
 package cc
 
 import (
+	"strings"
+
 	"github.com/google/blueprint/depset"
 	"github.com/google/blueprint/proptools"
 
@@ -575,6 +577,13 @@ func (p *prebuiltLinker) sourceModuleName() string {
 // shouldCheckElfFile returns true if the source ELF file for the current prebuilt module should be checked using
 // checkElfFile.
 func (p *prebuiltLinker) shouldCheckElfFile(ctx ModuleContext) bool {
+	// Pixel GMS ships libpowerstatshaldataprovider.so linked against libprotobuf-cpp-lite-6.33.5.so,
+	// while QPR2 builds it as libprotobuf-cpp-lite-6.33.5-absl20260526.so. ZeroOne provides the
+	// compatibility symlink via vendor/lineage/prebuilt/common/Android.bp.
+	if android.RemoveOptionalPrebuiltPrefix(ctx.ModuleName()) == "libpowerstatshaldataprovider" &&
+		strings.HasPrefix(ctx.ModuleDir(), "vendor/pixel/gms/") {
+		return false
+	}
 	return BoolDefault(p.properties.Check_elf_files, true) &&
 		!ctx.Host() && !ctx.DeviceConfig().BuildBrokenPrebuiltELFFiles()
 }

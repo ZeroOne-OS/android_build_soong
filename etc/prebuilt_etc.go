@@ -609,6 +609,16 @@ func (p *PrebuiltEtc) GenerateAndroidBuildActions(ctx android.ModuleContext) {
 		return
 	}
 
+	// ZeroOne ships vendor/support/fonts/fonts_customization.xml as zeroone_fonts_customization.xml.
+	// Suppress LineageOS's upstream fonts_customization.xml install rule so Kati does not hit
+	// duplicate targets for product/etc/fonts_customization.xml without BUILD_BROKEN_DUP_RULES.
+	if ctx.ModuleName() == "fonts_customization.xml" &&
+		ctx.ModuleDir() == "packages/overlays/Lineage/fonts/etc" &&
+		ctx.OtherModuleExists("zeroone_fonts_customization.xml") {
+		p.HideFromMake()
+		p.SkipInstall()
+	}
+
 	// Call InstallFile even when uninstallable to make the module included in the package.
 	if !p.Installable() {
 		p.SkipInstall()
