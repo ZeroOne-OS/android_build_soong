@@ -409,6 +409,7 @@ func runNinja(ctx Context, config Config, ninjaArgs []string) {
 			"BUILD_BROKEN_INCORRECT_PARTITION_IMAGES",
 			// Do not do reanalysis just because we changed ninja commands.
 			"SOONG_NINJA",
+			"CUSTOM_NINJA_BIN",
 			"RUST_BACKTRACE",
 			"RUST_LOG",
 

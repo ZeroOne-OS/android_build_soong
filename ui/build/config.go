@@ -384,7 +384,11 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
 	case "ninjago":
 		ret.ninjaCommand = NINJA_NINJAGO
 	default:
-		ret.ninjaCommand = NINJA_DEFAULT
+		if os.Getenv("CUSTOM_NINJA_BIN") != "" {
+			ret.ninjaCommand = NINJA_NINJA
+		} else {
+			ret.ninjaCommand = NINJA_DEFAULT
+		}
 	}
 
 	// TODO(b/490207582): SISO doesn't work on older versions of mac os that our CI builders use
@@ -2353,6 +2357,9 @@ func (c *configImpl) KatiBin() string {
 }
 
 func (c *configImpl) NinjaBin() string {
+	if custom := os.Getenv("CUSTOM_NINJA_BIN"); custom != "" {
+		return custom
+	}
 	binName := "ninja"
 	if c.UseABFS() {
 		binName = "ninjago"
